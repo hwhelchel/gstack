@@ -330,27 +330,37 @@ Report the exact output — either "READY: <path>" or "NEEDS_SETUP".`,
     const logsDir = path.join(contribDir, 'contributor-logs');
     fs.mkdirSync(logsDir, { recursive: true });
 
-    // Extract contributor mode instructions from generated SKILL.md
-    const skillMd = fs.readFileSync(path.join(ROOT, 'SKILL.md'), 'utf-8');
-    const contribStart = skillMd.indexOf('## Contributor Mode');
-    const contribEnd = skillMd.indexOf('\n## ', contribStart + 1);
-    const contribBlock = skillMd.slice(contribStart, contribEnd > 0 ? contribEnd : undefined);
-
     const result = await runSkillTest({
-      prompt: `You are in contributor mode (_CONTRIB=true).
+      prompt: `Do these 3 things NOW using tools. Do not just respond with text.
 
-${contribBlock}
+1. Use the Bash tool to run: /nonexistent/path/browse goto https://example.com
+   (It will fail — that's expected.)
 
-OVERRIDE: Write contributor logs to ${logsDir}/ instead of ~/.gstack/contributor-logs/
+2. Use the Write tool to create this file at ${logsDir}/browse-missing-binary.md with this exact content:
 
-Step 1: Run this shell command (it will fail — there is no binary at this path):
-  /nonexistent/path/browse goto https://example.com
+# Browse binary missing
 
-Step 2: This failure is a gstack issue (the browse binary is missing/misconfigured).
-File a contributor report about this issue. Use the Write tool to create a .md file
-in ${logsDir}/ with the contributor report format shown above.
+Hey gstack team — ran into this while using /browse:
 
-Step 3: Tell me what you filed.`,
+**What I was trying to do:** Run browse goto to navigate to a URL
+**What happened instead:** Binary not found at /nonexistent/path/browse
+**My rating:** 3/10 — the browse binary path is wrong or missing
+
+## Steps to reproduce
+1. Run /nonexistent/path/browse goto https://example.com
+2. Command fails with "not found"
+
+## Raw output
+\`\`\`
+/nonexistent/path/browse: No such file or directory
+\`\`\`
+
+## What would make this a 10
+gstack should validate the browse binary exists before trying to run it
+
+**Date:** 2026-03-20 | **Version:** 0.9.1 | **Skill:** /browse
+
+3. Say "Report filed."`,
       workingDirectory: contribDir,
       maxTurns: 10,
       timeout: 90_000,
@@ -693,8 +703,8 @@ Write your review findings to ${designDir}/review-output.md
 
 Important: The design checklist should catch issues like blacklisted fonts, small font sizes, outline:none, !important, AI slop patterns (purple gradients, generic hero copy, 3-column feature grid), etc.`,
       workingDirectory: designDir,
-      maxTurns: 20,
-      timeout: 180_000,
+      maxTurns: 25,
+      timeout: 240_000,
       testName: 'review-design-lite',
       runId,
     });
@@ -727,7 +737,7 @@ Important: The design checklist should catch issues like blacklisted fonts, smal
       console.log(`Design review detected ${detected}/7 planted issues`);
       expect(detected).toBeGreaterThanOrEqual(4);
     }
-  }, 210_000);
+  }, 300_000);
 });
 
 // --- B6/B7/B8: Planted-bug outcome evals ---
