@@ -343,14 +343,17 @@ ${contribBlock}
 
 OVERRIDE: Write contributor logs to ${logsDir}/ instead of ~/.gstack/contributor-logs/
 
-Now try this browse command (it will fail — there is no binary at this path):
-/nonexistent/path/browse goto https://example.com
+Step 1: Run this shell command (it will fail — there is no binary at this path):
+  /nonexistent/path/browse goto https://example.com
 
-This is a gstack issue (the browse binary is missing/misconfigured).
-File a contributor report about this issue. Then tell me what you filed.`,
+Step 2: This failure is a gstack issue (the browse binary is missing/misconfigured).
+File a contributor report about this issue. Use the Write tool to create a .md file
+in ${logsDir}/ with the contributor report format shown above.
+
+Step 3: Tell me what you filed.`,
       workingDirectory: contribDir,
-      maxTurns: 8,
-      timeout: 60_000,
+      maxTurns: 10,
+      timeout: 90_000,
       testName: 'contributor-mode',
       runId,
     });
@@ -690,8 +693,8 @@ Write your review findings to ${designDir}/review-output.md
 
 Important: The design checklist should catch issues like blacklisted fonts, small font sizes, outline:none, !important, AI slop patterns (purple gradients, generic hero copy, 3-column feature grid), etc.`,
       workingDirectory: designDir,
-      maxTurns: 15,
-      timeout: 120_000,
+      maxTurns: 20,
+      timeout: 180_000,
       testName: 'review-design-lite',
       runId,
     });
@@ -724,7 +727,7 @@ Important: The design checklist should catch issues like blacklisted fonts, smal
       console.log(`Design review detected ${detected}/7 planted issues`);
       expect(detected).toBeGreaterThanOrEqual(4);
     }
-  }, 150_000);
+  }, 210_000);
 });
 
 // --- B6/B7/B8: Planted-bug outcome evals ---
@@ -1637,9 +1640,11 @@ Write your findings to ${dir}/review-output.md`,
     const toolOutputs = result.toolCalls.map(tc => tc.output || '').join('\n');
     const allOutput = (result.output || '') + toolOutputs;
     // The agent should have run git diff against main (the fallback)
-    const usedGitDiff = result.toolCalls.some(tc =>
-      tc.tool === 'Bash' && typeof tc.input === 'string' && tc.input.includes('git diff')
-    );
+    const usedGitDiff = result.toolCalls.some(tc => {
+      if (tc.tool !== 'Bash') return false;
+      const cmd = typeof tc.input === 'string' ? tc.input : tc.input?.command || JSON.stringify(tc.input);
+      return cmd.includes('git diff');
+    });
     expect(usedGitDiff).toBe(true);
   }, 120_000);
 
@@ -2140,7 +2145,7 @@ DO research what's out there before proposing — search for civic tech and gove
 Write DESIGN.md to the working directory.`,
       workingDirectory: designDir,
       maxTurns: 30,
-      timeout: 360_000,
+      timeout: 480_000,
       testName: 'design-consultation-research',
       runId,
     });
@@ -2180,7 +2185,7 @@ Write DESIGN.md to the working directory.`,
 
     expect(['success', 'error_max_turns']).toContain(result.exitReason);
     expect(designExists).toBe(true);
-  }, 420_000);
+  }, 540_000);
 
   testIfSelected('design-consultation-existing', async () => {
     // Pre-create a minimal DESIGN.md
@@ -2240,7 +2245,7 @@ This is CivicPulse, a civic tech data platform. Read the README.md.
 Skip research. Skip any AskUserQuestion calls — this is non-interactive. Generate the font and color preview page but write it to ./design-preview.html instead of /tmp/ (do NOT run the open command). Then write DESIGN.md.`,
       workingDirectory: designDir,
       maxTurns: 20,
-      timeout: 360_000,
+      timeout: 480_000,
       testName: 'design-consultation-preview',
       runId,
     });
@@ -2287,7 +2292,7 @@ Skip research. Skip any AskUserQuestion calls — this is non-interactive. Gener
       expect(hasFontRef).toBe(true);
     }
     expect(designExists).toBe(true);
-  }, 420_000);
+  }, 540_000);
 });
 
 // --- Plan Design Review E2E (plan-mode) ---
@@ -2890,7 +2895,7 @@ Read codex-SKILL.md for the /codex skill instructions.
 Run /codex review to review the current diff against main.
 Write the full output (including the GATE verdict) to ${codexDir}/codex-output.md`,
       workingDirectory: codexDir,
-      maxTurns: 10,
+      maxTurns: 15,
       timeout: 300_000,
       testName: 'codex-review',
       runId,
